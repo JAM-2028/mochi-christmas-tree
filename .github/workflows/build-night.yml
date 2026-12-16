@@ -1,0 +1,43 @@
+name: build-night
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/**"
+      - ".github/workflows/build-night.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Pillow
+        run: python -m pip install --quiet --disable-pip-version-check pillow
+
+      - name: Build photos.js (相框照片)
+        run: python tools/make_photos.py
+
+      - name: Build index.html from upstream + night_ops
+        run: python tools/apply_night.py
+
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html photos.js
+          if git diff --cached --quiet; then
+            echo "已是最新，无需提交"
+          else
+            git commit -m "build: 生成浪漫星夜版 index.html 与相框照片"
+            git push
+          fi

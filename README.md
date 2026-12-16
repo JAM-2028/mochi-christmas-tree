@@ -23,7 +23,7 @@
 - **背景**：换成暗夜星空黑，天顶留一束暖柔聚光打下；删掉原作墙上装饰性的拱肋、藻井肋纹、壁面光斑。
 - **配色**：浪漫暗夜系 —— 暖金 `#ffd98a` + 玫瑰粉 `#ff7d9c` + 冰蓝 `#9fd8ff`。
 - **雪花**：820 片柔边雪花，大片飘落。
-- **相框照片**：星云形态里的画框换成照片（暖灯圣诞树 / 烛光窗景 / 金色挂饰 / 雪夜村庄），已内嵌在 `photos.js`，不必另备图片。
+- **相框照片**：星云形态里的画框换成照片（暖灯圣诞树 / 烛光窗景 / 金色挂饰 / 雪夜村庄），由 `tools/make_photos.py` 压成 240px 小图内嵌进 `photos.js`。
 - **奶龙动作**：新增左右摇摆、周期性翻身、上下点头，不再是静止贴图。
 - **镜头**：默认广角，能看到整棵树；星云相框段有一次轻微推近。
 
@@ -31,15 +31,16 @@
 
 ```
 index.html                构建产物（由 GitHub Actions 自动生成，不建议手改）
-photos.js                 相框照片（base64 内嵌，可换成自己的图）
+photos.js                 相框照片（base64 内嵌，生成的）
 tools/apply_night.py      构建脚本：拉上游 + 应用改动 + 校验哈希
-tools/night_ops.json      行级改动清单（唯一真相来源）
+tools/night_ops.txt       行级改动清单（唯一真相来源）
+tools/make_photos.py      生成 photos.js：压图 + base64
 .github/workflows/        推送到 main 后自动构建 index.html 并提交
 start-windows.bat         Windows 一键起服务
 start.sh                  macOS / Linux 起服务
 ```
 
-`index.html` 本体是上游 570KB 级单文件，所以不在仓库里手写，而是由 `tools/night_ops.json` 记录的行级改动 + 上游原文件在 Actions 里合成，结果做了 sha256 校验，改错会直接失败而不是产出坏页面。
+`index.html` 本体是上游 570KB 级单文件，所以不在仓库里手写，而是由 `tools/night_ops.txt` 记录的行级改动 + 上游原文件在 Actions 里合成，结果做了 sha256 校验，改错会直接失败而不是产出坏页面。
 
 ## 运行
 
@@ -66,7 +67,8 @@ Windows 直接双击 `start-windows.bat`。
 `index.html` 还没生成时，先跑一次：
 
 ```bash
-python tools/apply_night.py
+python tools/make_photos.py   # 生成相框照片 photos.js（需要 pillow）
+python tools/apply_night.py   # 生成 index.html（需要联网取上游文件）
 ```
 
 首次打开页面需要联网加载 three.js 与 MediaPipe 两个 CDN 资源。
@@ -79,7 +81,13 @@ python tools/apply_night.py
 
 ## 换成自己的照片
 
-打开 `photos.js`，把四个 `data:image/webp;base64,...` 换成你自己的图片（四张循环挂在相框上）。建议先把图压到 200–400px 宽，否则文件会很大。
+把四张图放到 `photos/p1.png`…`p4.png`（png / jpg / webp 都行），然后重跑：
+
+```bash
+python tools/make_photos.py
+```
+
+它会优先读本地文件、压到 240px 宽再内嵌进 `photos.js`。相框会循环用这四张。
 
 ## 技术
 

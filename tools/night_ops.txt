@@ -1,0 +1,101 @@
+# mochi-christmas-tree / 浪漫星夜 行级改动清单
+# 每块格式：@@OP <起始行> <结束行> 0-based，左闭右开；替换内容到 @@END@@ 结束
+#BASE_LINES 9874
+#SHA256 719248c60a9a2a33250ef6ba19472633a94c1e9c1e5b1cfb8c88d7da8955f927
+@@OP 9 9
+  <script src="photos.js"></script>
+@@END@@
+@@OP 3658 3666
+          name: '浪漫星夜 · Romantic Starlight',
+          skyTop: '#02030a', skyMid: '#05070f', auroraA: '#ffd98a', auroraB: '#ff7d9c', auroraC: '#9fd8ff',
+          foliage: ['#2a1522', '#5c2a3d', '#a85f72', '#f0c98f', '#d98b8b', '#f7f0ea'],
+          ribbons: ['#f0c98f', '#c98aa0', '#e3a98f'],
+          jewels: ['#ff5964', '#f0c98f', '#9fd8ff', '#d98b8b', '#f7f0ea', '#3b5449'],
+          lakeGlow: '#ffd98a', lakeSecondary: '#8a5a78', starCore: '#fff7e6', starEmissive: '#f2c988',
+          uiAccent: '#ffd98a', uiSecondary: '#c98aa0', uiTertiary: '#d98b8b',
+          swatches: ['#0A1022', '#7A3B52', '#FFD98A', '#FF7D9C', '#F7F0EA']
+@@END@@
+@@OP 3748 3748
+        camDistOverride: 0,
+@@END@@
+@@OP 3817 3817
+      window.__mochi = {
+        setCamDist(v) { state.camDistOverride = v; },
+        get state() { return state; }
+      };
+@@END@@
+@@OP 3844 3845
+      scene.fog = new THREE.FogExp2(0x05070f, 0.0105);
+@@END@@
+@@OP 3879 3880
+      const rimLightLeft = new THREE.PointLight(0x9fd8ff, 1.15, 22);
+@@END@@
+@@OP 3890 3890
+
+      // Soft warm spotlight falling from overhead (romantic top light)
+      const topSoftLight = new THREE.SpotLight(0xffe9c8, 1.7, 34, Math.PI * 0.30, 0.92, 1.15);
+      topSoftLight.position.set(0, 13.5, 2.2);
+      topSoftLight.target.position.set(0, 2.6, 0);
+      scene.add(topSoftLight);
+      scene.add(topSoftLight.target);
+@@END@@
+@@OP 3953 3954
+              vec3 stoneLit      = mix(uMidColor * 1.15, uAuroraB * 0.16, 0.30);
+@@END@@
+@@OP 3955 3957
+              // Clean dark night-sky base (colonnade ribs & wall caustics removed)
+              vec3 col = mix(stoneLit, stoneShadow, smoothstep(0.0, 0.70, elev));
+@@END@@
+@@OP 3958 3983
+              // Faint romantic haze low on the horizon
+@@END@@
+@@OP 3985 3990
+              float wallZone = smoothstep(-0.02, 0.12, elev) * (1.0 - smoothstep(0.30, 0.62, elev));
+              float spotlightHalo = pow(backFocus, 1.55) * exp(-pow((elev - 0.16) * 2.7, 2.0));
+              col += mix(uAuroraB * 0.45, champagneTone, 0.60) * wallZone * (0.05 + spotlightHalo * 0.10 + uBoost * 0.07);
+@@END@@
+@@OP 5408 5408
+        const photoLoader = new THREE.TextureLoader();
+        photoLoader.load((window.MOCHI_PHOTOS && window.MOCHI_PHOTOS[i % 4]) || `photos/p${(i % 4) + 1}.jpg`, (tex) => {
+          tex.encoding = THREE.sRGBEncoding;
+          photoMat.map = tex;
+          photoMat.needsUpdate = true;
+        });
+@@END@@
+@@OP 5512 5512
+      const snowCvs = document.createElement('canvas');
+      snowCvs.width = 64; snowCvs.height = 64;
+      const snowCtx = snowCvs.getContext('2d');
+      const snowGrad = snowCtx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      snowGrad.addColorStop(0, 'rgba(255,255,255,0.98)');
+      snowGrad.addColorStop(0.45, 'rgba(255,255,255,0.55)');
+      snowGrad.addColorStop(1, 'rgba(255,255,255,0)');
+      snowCtx.fillStyle = snowGrad;
+      snowCtx.fillRect(0, 0, 64, 64);
+      const snowTexWhite = new THREE.CanvasTexture(snowCvs);
+@@END@@
+@@OP 5513 5515
+        size: 0.22,
+        map: snowTexWhite,
+@@END@@
+@@OP 5517 5518
+        opacity: 0.85,
+@@END@@
+@@OP 9392 9393
+        [state.camDistCur, state.camDistVel] = stepSpring(state.camDistCur, state.camDistVel, lens.dist + portraitBoost + (state.camDistOverride || 0), 68, 7.6, dt);
+@@END@@
+@@OP 9593 9594
+          // Stronger left-right rock + periodic gentle tumble + small nod
+          const rockFreq = 1.0 + (m.index % 5) * 0.16;
+          const rock = Math.sin(elapsed * rockFreq + m.wavePhase) * 0.15;
+          const tumbleDir = m.index % 2 === 0 ? 1 : -1;
+          const tc = (elapsed * 0.16 + m.wavePhase / (Math.PI * 2)) % 1;
+          let tumble = 0;
+          if (tc > 0.15 && tc < 0.45) {
+            const tt = (tc - 0.15) / 0.30;
+            const te = tt < 0.5 ? 2 * tt * tt : 1 - Math.pow(-2 * tt + 2, 2) / 2;
+            tumble = tumbleDir * te * 0.7;
+          }
+          const nod = Math.sin(elapsed * 1.4 + m.wavePhase) * 0.06;
+          m.rig.billboard.rotation.set(nod, worldBillboardYaw - state.yaw, m.angZ + idleRoll + organicRoll + rock + tumble);
+@@END@@
